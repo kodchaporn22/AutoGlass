@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stock Scanner</title>
+
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js"></script>
+</head>
+
+<body style="font-family:sans-serif; text-align:center;">
+
+  <h2>📦 สแกนสินค้า</h2>
+
+  <div id="reader" style="width:300px; margin:auto;"></div>
+
+  <h3 id="productName"></h3>
+  <h4 id="stock"></h4>
+
+  <button onclick="sell()">ขาย 1 ชิ้น</button>
+  <button onclick="addStock()">เติม 1 ชิ้น</button>
+
+<script>
+  // 🔥 ใส่ config Firebase ของคุณตรงนี้
+  const firebaseConfig = {
+    apiKey: "YOUR_KEY",
+    authDomain: "YOUR_DOMAIN",
+    projectId: "YOUR_PROJECT_ID"
+  };
+
+  const app = firebase.initializeApp(firebaseConfig);
+  const db = firebase.firestore();
+
+  let currentId = null;
+
+  function onScanSuccess(decodedText) {
+    currentId = decodedText;
+    loadProduct(decodedText);
+  }
+
+  function loadProduct(id) {
+    db.collection("products").doc(id).onSnapshot(doc => {
+      if (doc.exists) {
+        document.getElementById("productName").innerText = doc.data().name;
+        document.getElementById("stock").innerText = "คงเหลือ: " + doc.data().stock;
+      } else {
+        alert("ไม่พบสินค้า");
+      }
+    });
+  }
+
+  function sell() {
+    if (!currentId) return;
+    db.collection("products").doc(currentId).update({
+      stock: firebase.firestore.FieldValue.increment(-1)
+    });
+  }
+
+  function addStock() {
+    if (!currentId) return;
+    db.collection("products").doc(currentId).update({
+      stock: firebase.firestore.FieldValue.increment(1)
+    });
+  }
+
+  const scanner = new Html5Qrcode("reader");
+  scanner.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 250 },
+    onScanSuccess
+  );
+</script>
+
+</body>
+</html>
